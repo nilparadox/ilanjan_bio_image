@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Biology Diagram Maker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #052e16, #064e3b, #0f172a);
+      color: #111827;
+    }
+
+    header {
+      color: white;
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 32px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: #d1fae5;
+      font-size: 15px;
+    }
+
+    .main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+    }
+
+    .panel, .canvas-card {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+    }
+
+    label {
+      display: block;
+      margin-top: 13px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 15px;
+    }
+
+    button {
+      margin-top: 10px;
+      border: none;
+      color: white;
+      background: #2563eb;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .green {
+      background: #059669;
+    }
+
+    .green:hover {
+      background: #047857;
+    }
+
+    .red {
+      background: #dc2626;
+    }
+
+    .red:hover {
+      background: #b91c1c;
+    }
+
+    .dark {
+      background: #374151;
+    }
+
+    .dark:hover {
+      background: #1f2937;
+    }
+
+    .purple {
+      background: #7c3aed;
+    }
+
+    .purple:hover {
+      background: #6d28d9;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 14px;
+      color: #374151;
+      font-weight: 700;
+    }
+
+    .canvas-card {
+      min-height: 670px;
+      overflow: auto;
+    }
+
+    #canvasWrap {
+      min-width: 720px;
+    }
+
+    #bioCanvas {
+      width: 100%;
+      min-width: 720px;
+      height: 620px;
+      border: 2px solid #111827;
+      border-radius: 14px;
+      background: #ffffff;
+      touch-action: none;
+    }
+
+    .small-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    footer {
+      color: #d1fae5;
+      text-align: center;
+      padding: 22px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 850px) {
+      .main {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      header h1 {
+        font-size: 25px;
+      }
+
+      .canvas-card {
+        padding: 10px;
+      }
+
+      #bioCanvas {
+        min-width: 700px;
+        height: 560px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Biology Diagram Maker</h1>
+  <p>Select a diagram, edit labels, drag markings, add new labels, and export.</p>
+</header>
+
+<div class="main">
+
+  <div class="panel">
+    <label>Select Diagram</label>
+    <select id="diagramSelect" onchange="loadDiagram()">
+      <option value="plant_cell">Plant Cell</option>
+      <option value="animal_cell">Animal Cell</option>
+      <option value="neuron">Neuron</option>
+      <option value="flower">Flower</option>
+      <option value="dna">DNA</option>
+      <option value="heart">Human Heart</option>
+    </select>
+
+    <label>Selected Label Text</label>
+    <input id="labelTextInput" placeholder="Click a label first" oninput="updateSelectedLabel()" />
+
+    <div class="small-row">
+      <button class="purple" onclick="addLabel()">Add Label</button>
+      <button class="red" onclick="deleteLabel()">Delete Label</button>
+    </div>
+
+    <label>Label Visibility</label>
+    <select id="labelVisibility" onchange="redraw()">
+      <option value="show">Show labels</option>
+      <option value="hide">Hide labels / quiz mode</option>
+    </select>
+
+    <label>Diagram Style</label>
+    <select id="styleSelect" onchange="redraw()">
+      <option value="color">Color diagram</option>
+      <option value="outline">Black outline</option>
+    </select>
+
+    <label>Canvas Background</label>
+    <input id="bgColor" type="color" value="#ffffff" onchange="redraw()" />
+
+    <button class="dark" onclick="resetCurrentDiagram()">Reset Diagram</button>
+    <button class="green" onclick="downloadSVG()">Download SVG</button>
+    <button class="green" onclick="downloadPNG()">Download PNG</button>
+
+    <div class="hint">
+      <b>How to use:</b><br>
+      1. Select a biology diagram.<br>
+      2. Click any label box to select it.<br>
+      3. Drag the label box to reposition it.<br>
+      4. Edit the text from the input field.<br>
+      5. Use hide labels for quiz/practice mode.<br>
+      6. Export as PNG or SVG.
+    </div>
+
+    <div class="status" id="statusText">Ready</div>
+  </div>
+
+  <div class="canvas-card">
+    <div id="canvasWrap">
+      <svg id="bioCanvas" viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Biology Diagram Maker — static GitHub Pages app
+</footer>
+
+<script>
+  const svg = document.getElementById("bioCanvas");
+  const W = 900;
+  const H = 620;
+
+  let currentDiagram = "plant_cell";
+  let labels = [];
+  let selectedLabelId = null;
+  let dragging = false;
+  let dragOffset = { x: 0, y: 0 };
+
+  function el(tag, attrs = {}) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+
+  function getPointer(evt) {
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: ((evt.clientX - rect.left) / rect.width) * W,
+      y: ((evt.clientY - rect.top) / rect.height) * H
+    };
+  }
+
+  function colorMode() {
+    return document.getElementById("styleSelect").value;
+  }
+
+  function C(color, outlineColor = "#111827") {
+    return colorMode() === "outline" ? "none" : color;
+  }
+
+  function S(color = "#111827") {
+    return colorMode() === "outline" ? "#111827" : color;
+  }
+
+  function addTitle(text) {
+    const title = el("text", {
+      x: W / 2,
+      y: 42,
+      "text-anchor": "middle",
+      "font-size": 28,
+      "font-weight": "bold",
+      fill: "#111827"
+    });
+    title.textContent = text;
+    svg.appendChild(title);
+  }
+
+  function drawPlantCell() {
+    addTitle("Plant Cell");
+
+    svg.appendChild(el("rect", {
+      x: 220,
+      y: 100,
+      width: 460,
+      height: 390,
+      rx: 55,
+      fill: C("#dcfce7"),
+      stroke: S("#166534"),
+      "stroke-width": 12
+    }));
+
+    svg.appendChild(el("rect", {
+      x: 245,
+      y: 125,
+      width: 410,
+      height: 340,
+      rx: 45,
+      fill: C("#f0fdf4"),
+      stroke: S("#22c55e"),
+      "stroke-width": 4
+    }));
+
+    svg.appendChild(el("ellipse", {
+      cx: 455,
+      cy: 292,
+      rx: 135,
+      ry: 105,
+      fill: C("#bfdbfe"),
+      stroke: S("#2563eb"),
+      "stroke-width": 3,
+      opacity: 0.9
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 340,
+      cy: 220,
+      r: 48,
+      fill: C("#fde68a"),
+      stroke: S("#b45309"),
+      "stroke-width": 3
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 355,
+      cy: 220,
+      r: 15,
+      fill: C("#f97316"),
+      stroke: S("#9a3412"),
+      "stroke-width": 2
+    }));
+
+    drawChloroplast(555, 190);
+    drawChloroplast(595, 345);
+    drawChloroplast(315, 375);
+    drawMito(505, 410);
+    drawMito(305, 295);
+  }
+
+  function drawAnimalCell() {
+    addTitle("Animal Cell");
+
+    svg.appendChild(el("ellipse", {
+      cx: 455,
+      cy: 300,
+      rx: 260,
+      ry: 180,
+      fill: C("#fee2e2"),
+      stroke: S("#991b1b"),
+      "stroke-width": 5
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 440,
+      cy: 280,
+      r: 75,
+      fill: C("#fef3c7"),
+      stroke: S("#92400e"),
+      "stroke-width": 4
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 465,
+      cy: 280,
+      r: 22,
+      fill: C("#fb923c"),
+      stroke: S("#9a3412"),
+      "stroke-width": 2
+    }));
+
+    drawMito(610, 245);
+    drawMito(305, 360);
+    drawMito(560, 395);
+
+    svg.appendChild(el("circle", {
+      cx: 300,
+      cy: 230,
+      r: 24,
+      fill: C("#c4b5fd"),
+      stroke: S("#6d28d9"),
+      "stroke-width": 3
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 650,
+      cy: 340,
+      r: 18,
+      fill: C("#a7f3d0"),
+      stroke: S("#047857"),
+      "stroke-width": 3
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M520 280 C570 250, 590 300, 545 320 C515 335, 490 305, 520 280",
+      fill: C("#ddd6fe"),
+      stroke: S("#7c3aed"),
+      "stroke-width": 3
+    }));
+  }
+
+  function drawNeuron() {
+    addTitle("Neuron");
+
+    svg.appendChild(el("circle", {
+      cx: 250,
+      cy: 300,
+      r: 70,
+      fill: C("#fde68a"),
+      stroke: S("#92400e"),
+      "stroke-width": 5
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 250,
+      cy: 300,
+      r: 28,
+      fill: C("#f97316"),
+      stroke: S("#9a3412"),
+      "stroke-width": 3
+    }));
+
+    const dendrites = [
+      "M210 250 C160 210, 130 190, 95 150",
+      "M205 280 C155 270, 125 255, 90 240",
+      "M205 325 C155 350, 125 380, 90 420",
+      "M255 230 C250 180, 240 145, 220 100",
+      "M285 245 C330 205, 350 175, 375 120"
+    ];
+
+    dendrites.forEach(d => {
+      svg.appendChild(el("path", {
+        d,
+        fill: "none",
+        stroke: S("#92400e"),
+        "stroke-width": 6,
+        "stroke-linecap": "round"
+      }));
+    });
+
+    svg.appendChild(el("path", {
+      d: "M320 300 C420 295, 480 305, 570 300 C650 295, 700 300, 805 298",
+      fill: "none",
+      stroke: S("#1d4ed8"),
+      "stroke-width": 12,
+      "stroke-linecap": "round"
+    }));
+
+    for (let x = 380; x <= 700; x += 80) {
+      svg.appendChild(el("ellipse", {
+        cx: x,
+        cy: 300,
+        rx: 32,
+        ry: 22,
+        fill: C("#bfdbfe"),
+        stroke: S("#2563eb"),
+        "stroke-width": 3
+      }));
+    }
+
+    svg.appendChild(el("path", {
+      d: "M805 298 C835 270, 855 250, 875 220 M805 298 C840 305, 865 330, 880 360",
+      fill: "none",
+      stroke: S("#1d4ed8"),
+      "stroke-width": 7,
+      "stroke-linecap": "round"
+    }));
+  }
+
+  function drawFlower() {
+    addTitle("Flower");
+
+    svg.appendChild(el("line", {
+      x1: 450,
+      y1: 330,
+      x2: 450,
+      y2: 535,
+      stroke: S("#15803d"),
+      "stroke-width": 12,
+      "stroke-linecap": "round"
+    }));
+
+    svg.appendChild(el("ellipse", {
+      cx: 395,
+      cy: 430,
+      rx: 65,
+      ry: 25,
+      fill: C("#bbf7d0"),
+      stroke: S("#15803d"),
+      "stroke-width": 3,
+      transform: "rotate(-25 395 430)"
+    }));
+
+    svg.appendChild(el("ellipse", {
+      cx: 505,
+      cy: 455,
+      rx: 65,
+      ry: 25,
+      fill: C("#bbf7d0"),
+      stroke: S("#15803d"),
+      "stroke-width": 3,
+      transform: "rotate(25 505 455)"
+    }));
+
+    const petals = [
+      [450, 175, 45, 85, 0],
+      [370, 230, 45, 85, -55],
+      [530, 230, 45, 85, 55],
+      [395, 320, 45, 85, -135],
+      [505, 320, 45, 85, 135]
+    ];
+
+    petals.forEach(p => {
+      svg.appendChild(el("ellipse", {
+        cx: p[0],
+        cy: p[1],
+        rx: p[2],
+        ry: p[3],
+        fill: C("#f9a8d4"),
+        stroke: S("#be185d"),
+        "stroke-width": 4,
+        transform: `rotate(${p[4]} ${p[0]} ${p[1]})`
+      }));
+    });
+
+    svg.appendChild(el("circle", {
+      cx: 450,
+      cy: 270,
+      r: 55,
+      fill: C("#fde047"),
+      stroke: S("#a16207"),
+      "stroke-width": 4
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: 450,
+      cy: 270,
+      r: 20,
+      fill: C("#f97316"),
+      stroke: S("#9a3412"),
+      "stroke-width": 3
+    }));
+  }
+
+  function drawDNA() {
+    addTitle("DNA Double Helix");
+
+    for (let i = 0; i <= 18; i++) {
+      const y = 95 + i * 24;
+      const x1 = 360 + Math.sin(i * 0.75) * 80;
+      const x2 = 540 - Math.sin(i * 0.75) * 80;
+
+      svg.appendChild(el("line", {
+        x1,
+        y1: y,
+        x2,
+        y2: y,
+        stroke: S(i % 2 === 0 ? "#dc2626" : "#2563eb"),
+        "stroke-width": 5,
+        "stroke-linecap": "round"
+      }));
+
+      svg.appendChild(el("circle", {
+        cx: x1,
+        cy: y,
+        r: 10,
+        fill: C("#bbf7d0"),
+        stroke: S("#15803d"),
+        "stroke-width": 2
+      }));
+
+      svg.appendChild(el("circle", {
+        cx: x2,
+        cy: y,
+        r: 10,
+        fill: C("#bfdbfe"),
+        stroke: S("#1d4ed8"),
+        "stroke-width": 2
+      }));
+    }
+
+    let leftPath = "";
+    let rightPath = "";
+    for (let i = 0; i <= 180; i++) {
+      const y = 95 + i * (432 / 180);
+      const xL = 360 + Math.sin((i / 10) * 0.75) * 80;
+      const xR = 540 - Math.sin((i / 10) * 0.75) * 80;
+      leftPath += (i === 0 ? "M" : "L") + xL + " " + y + " ";
+      rightPath += (i === 0 ? "M" : "L") + xR + " " + y + " ";
+    }
+
+    svg.appendChild(el("path", {
+      d: leftPath,
+      fill: "none",
+      stroke: S("#065f46"),
+      "stroke-width": 6,
+      "stroke-linecap": "round"
+    }));
+
+    svg.appendChild(el("path", {
+      d: rightPath,
+      fill: "none",
+      stroke: S("#1e40af"),
+      "stroke-width": 6,
+      "stroke-linecap": "round"
+    }));
+  }
+
+  function drawHeart() {
+    addTitle("Human Heart");
+
+    svg.appendChild(el("path", {
+      d: "M450 175 C360 80, 220 155, 260 300 C290 430, 410 500, 450 545 C490 500, 610 430, 640 300 C680 155, 540 80, 450 175",
+      fill: C("#fecaca"),
+      stroke: S("#991b1b"),
+      "stroke-width": 5
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M450 175 C425 245, 425 390, 450 545",
+      fill: "none",
+      stroke: S("#7f1d1d"),
+      "stroke-width": 4
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M365 190 C330 145, 330 105, 360 75 C400 105, 405 150, 390 205",
+      fill: C("#bfdbfe"),
+      stroke: S("#1d4ed8"),
+      "stroke-width": 4
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M535 190 C570 145, 570 105, 540 75 C500 105, 495 150, 510 205",
+      fill: C("#fecaca"),
+      stroke: S("#dc2626"),
+      "stroke-width": 4
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M410 95 C420 45, 480 45, 490 95",
+      fill: "none",
+      stroke: S("#dc2626"),
+      "stroke-width": 20,
+      "stroke-linecap": "round"
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M330 245 C260 230, 230 190, 195 150",
+      fill: "none",
+      stroke: S("#1d4ed8"),
+      "stroke-width": 18,
+      "stroke-linecap": "round"
+    }));
+
+    svg.appendChild(el("path", {
+      d: "M570 245 C640 230, 670 190, 705 150",
+      fill: "none",
+      stroke: S("#dc2626"),
+      "stroke-width": 18,
+      "stroke-linecap": "round"
+    }));
+  }
+
+  function drawChloroplast(cx, cy) {
+    svg.appendChild(el("ellipse", {
+      cx,
+      cy,
+      rx: 48,
+      ry: 24,
+      fill: C("#86efac"),
+      stroke: S("#15803d"),
+      "stroke-width": 3
+    }));
+
+    for (let i = -20; i <= 20; i += 10) {
+      svg.appendChild(el("line", {
+        x1: cx + i,
+        y1: cy - 14,
+        x2: cx + i,
+        y2: cy + 14,
+        stroke: S("#15803d"),
+        "stroke-width": 2
+      }));
+    }
+  }
+
+  function drawMito(cx, cy) {
+    svg.appendChild(el("ellipse", {
+      cx,
+      cy,
+      rx: 48,
+      ry: 24,
+      fill: C("#fed7aa"),
+      stroke: S("#c2410c"),
+      "stroke-width": 3
+    }));
+
+    svg.appendChild(el("path", {
+      d: `M${cx - 30} ${cy} C${cx - 20} ${cy - 15}, ${cx - 5} ${cy + 15}, ${cx + 5} ${cy} C${cx + 15} ${cy - 15}, ${cx + 25} ${cy + 15}, ${cx + 35} ${cy}`,
+      fill: "none",
+      stroke: S("#c2410c"),
+      "stroke-width": 2
+    }));
+  }
+
+  const defaultLabels = {
+    plant_cell: [
+      { id: 1, text: "Cell wall", tx: 690, ty: 130, lx: 735, ly: 105 },
+      { id: 2, text: "Cell membrane", tx: 640, ty: 170, lx: 705, ly: 185 },
+      { id: 3, text: "Large vacuole", tx: 455, ty: 292, lx: 675, ly: 300 },
+      { id: 4, text: "Nucleus", tx: 340, ty: 220, lx: 95, ly: 160 },
+      { id: 5, text: "Chloroplast", tx: 555, ty: 190, lx: 690, ly: 245 },
+      { id: 6, text: "Mitochondrion", tx: 505, ty: 410, lx: 665, ly: 455 }
+    ],
+    animal_cell: [
+      { id: 1, text: "Cell membrane", tx: 690, ty: 300, lx: 705, ly: 190 },
+      { id: 2, text: "Cytoplasm", tx: 520, ty: 345, lx: 675, ly: 390 },
+      { id: 3, text: "Nucleus", tx: 440, ty: 280, lx: 100, ly: 180 },
+      { id: 4, text: "Nucleolus", tx: 465, ty: 280, lx: 100, ly: 245 },
+      { id: 5, text: "Mitochondrion", tx: 610, ty: 245, lx: 700, ly: 285 },
+      { id: 6, text: "Vacuole", tx: 650, ty: 340, lx: 700, ly: 460 }
+    ],
+    neuron: [
+      { id: 1, text: "Dendrites", tx: 140, ty: 230, lx: 60, ly: 100 },
+      { id: 2, text: "Cell body", tx: 250, ty: 300, lx: 75, ly: 350 },
+      { id: 3, text: "Nucleus", tx: 250, ty: 300, lx: 95, ly: 420 },
+      { id: 4, text: "Axon", tx: 520, ty: 300, lx: 475, ly: 165 },
+      { id: 5, text: "Myelin sheath", tx: 620, ty: 300, lx: 660, ly: 210 },
+      { id: 6, text: "Axon terminals", tx: 845, ty: 300, lx: 675, ly: 390 }
+    ],
+    flower: [
+      { id: 1, text: "Petal", tx: 450, ty: 175, lx: 215, ly: 135 },
+      { id: 2, text: "Stigma / center", tx: 450, ty: 270, lx: 640, ly: 150 },
+      { id: 3, text: "Stem", tx: 450, ty: 470, lx: 575, ly: 515 },
+      { id: 4, text: "Leaf", tx: 395, ty: 430, lx: 160, ly: 420 },
+      { id: 5, text: "Sepal area", tx: 450, ty: 330, lx: 620, ly: 350 }
+    ],
+    dna: [
+      { id: 1, text: "Sugar-phosphate backbone", tx: 325, ty: 255, lx: 70, ly: 130 },
+      { id: 2, text: "Base pair", tx: 450, ty: 260, lx: 660, ly: 160 },
+      { id: 3, text: "Hydrogen bonds", tx: 450, ty: 330, lx: 660, ly: 310 },
+      { id: 4, text: "Double helix", tx: 540, ty: 450, lx: 650, ly: 465 }
+    ],
+    heart: [
+      { id: 1, text: "Right atrium", tx: 365, ty: 205, lx: 120, ly: 150 },
+      { id: 2, text: "Left atrium", tx: 535, ty: 205, lx: 675, ly: 150 },
+      { id: 3, text: "Right ventricle", tx: 380, ty: 385, lx: 120, ly: 420 },
+      { id: 4, text: "Left ventricle", tx: 520, ty: 385, lx: 675, ly: 420 },
+      { id: 5, text: "Aorta", tx: 450, ty: 70, lx: 520, ly: 70 },
+      { id: 6, text: "Pulmonary artery", tx: 250, ty: 190, lx: 70, ly: 255 }
+    ]
+  };
+
+  function loadDiagram() {
+    currentDiagram = document.getElementById("diagramSelect").value;
+    resetCurrentDiagram();
+  }
+
+  function resetCurrentDiagram() {
+    labels = JSON.parse(JSON.stringify(defaultLabels[currentDiagram]));
+    selectedLabelId = null;
+    document.getElementById("labelTextInput").value = "";
+    redraw();
+  }
+
+  function drawDiagram() {
+    if (currentDiagram === "plant_cell") drawPlantCell();
+    if (currentDiagram === "animal_cell") drawAnimalCell();
+    if (currentDiagram === "neuron") drawNeuron();
+    if (currentDiagram === "flower") drawFlower();
+    if (currentDiagram === "dna") drawDNA();
+    if (currentDiagram === "heart") drawHeart();
+  }
+
+  function drawArrow(x1, y1, x2, y2, selected) {
+    const stroke = selected ? "#7c3aed" : "#111827";
+
+    svg.appendChild(el("line", {
+      x1,
+      y1,
+      x2,
+      y2,
+      stroke,
+      "stroke-width": selected ? 3 : 2,
+      "marker-end": "url(#arrow)"
+    }));
+  }
+
+  function labelWidth(text) {
+    return Math.max(86, text.length * 8.5 + 24);
+  }
+
+  function drawLabels() {
+    if (document.getElementById("labelVisibility").value === "hide") return;
+
+    labels.forEach(item => {
+      const selected = item.id === selectedLabelId;
+      const w = labelWidth(item.text);
+      const h = 34;
+
+      drawArrow(item.lx, item.ly + h / 2, item.tx, item.ty, selected);
+
+      const g = el("g", {
+        "data-id": item.id,
+        style: "cursor: move;"
+      });
+
+      const box = el("rect", {
+        x: item.lx,
+        y: item.ly,
+        width: w,
+        height: h,
+        rx: 9,
+        fill: selected ? "#ede9fe" : "#ffffff",
+        stroke: selected ? "#7c3aed" : "#111827",
+        "stroke-width": selected ? 3 : 2
+      });
+
+      const txt = el("text", {
+        x: item.lx + 12,
+        y: item.ly + 22,
+        fill: "#111827",
+        "font-size": 15,
+        "font-weight": "bold"
+      });
+
+      txt.textContent = item.text;
+
+      g.appendChild(box);
+      g.appendChild(txt);
+
+      g.addEventListener("pointerdown", function(evt) {
+        evt.stopPropagation();
+        selectLabel(item.id);
+        const p = getPointer(evt);
+        dragOffset.x = p.x - item.lx;
+        dragOffset.y = p.y - item.ly;
+        dragging = true;
+      });
+
+      svg.appendChild(g);
+    });
+  }
+
+  function defineMarkers() {
+    const defs = el("defs");
+
+    const marker = el("marker", {
+      id: "arrow",
+      viewBox: "0 0 10 10",
+      refX: "8",
+      refY: "5",
+      markerWidth: "7",
+      markerHeight: "7",
+      orient: "auto-start-reverse"
+    });
+
+    marker.appendChild(el("path", {
+      d: "M 0 0 L 10 5 L 0 10 z",
+      fill: "#111827"
+    }));
+
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+  }
+
+  function redraw() {
+    svg.innerHTML = "";
+
+    svg.appendChild(el("rect", {
+      x: 0,
+      y: 0,
+      width: W,
+      height: H,
+      fill: document.getElementById("bgColor").value
+    }));
+
+    defineMarkers();
+    drawDiagram();
+    drawLabels();
+
+    document.getElementById("statusText").textContent =
+      "Diagram: " + document.getElementById("diagramSelect").selectedOptions[0].text +
+      " | Labels: " + labels.length;
+  }
+
+  function selectLabel(id) {
+    selectedLabelId = id;
+    const item = labels.find(x => x.id === id);
+    document.getElementById("labelTextInput").value = item ? item.text : "";
+    redraw();
+  }
+
+  function updateSelectedLabel() {
+    if (selectedLabelId === null) return;
+    const item = labels.find(x => x.id === selectedLabelId);
+    if (!item) return;
+    item.text = document.getElementById("labelTextInput").value;
+    redraw();
+  }
+
+  function addLabel() {
+    const id = Date.now();
+    labels.push({
+      id,
+      text: "New label",
+      tx: 450,
+      ty: 310,
+      lx: 610,
+      ly: 275
+    });
+    selectedLabelId = id;
+    document.getElementById("labelTextInput").value = "New label";
+    redraw();
+  }
+
+  function deleteLabel() {
+    if (selectedLabelId === null) {
+      alert("Select a label first.");
+      return;
+    }
+
+    labels = labels.filter(x => x.id !== selectedLabelId);
+    selectedLabelId = null;
+    document.getElementById("labelTextInput").value = "";
+    redraw();
+  }
+
+  svg.addEventListener("pointermove", function(evt) {
+    if (!dragging || selectedLabelId === null) return;
+
+    const p = getPointer(evt);
+    const item = labels.find(x => x.id === selectedLabelId);
+    if (!item) return;
+
+    item.lx = p.x - dragOffset.x;
+    item.ly = p.y - dragOffset.y;
+
+    redraw();
+  });
+
+  svg.addEventListener("pointerup", function() {
+    dragging = false;
+  });
+
+  svg.addEventListener("pointerleave", function() {
+    dragging = false;
+  });
+
+  svg.addEventListener("pointerdown", function() {
+    if (!dragging) {
+      selectedLabelId = null;
+      document.getElementById("labelTextInput").value = "";
+      redraw();
+    }
+  });
+
+  function downloadSVG() {
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(svg);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = currentDiagram + "-diagram.svg";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadPNG() {
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(svg);
+    const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+
+    const img = new Image();
+
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      canvas.width = W * 2;
+      canvas.height = H * 2;
+
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = document.getElementById("bgColor").value;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      URL.revokeObjectURL(url);
+
+      const pngUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = pngUrl;
+      link.download = currentDiagram + "-diagram.png";
+      link.click();
+    };
+
+    img.src = url;
+  }
+
+  resetCurrentDiagram();
+</script>
+
+</body>
+</html>
